@@ -313,7 +313,11 @@ apply:
   tracks: tasks.md
   instruction: |
     Read context files, work through pending tasks, mark complete as you go.
-    Pause if you hit blockers or need clarification.
+    Stop only for a decision the user must make: approving a proposal you
+    put forward, or work outside this change. When something blocks you,
+    find its cause (`qef:investigate`) and go on. When the next step is
+    clear from proposal.md, tasks.md, the commits and the working tree,
+    take it without offering choices.
 
     While working through tasks, invoke the qef skill for each situation
     before acting in it:
