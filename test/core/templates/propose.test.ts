@@ -126,30 +126,32 @@ describe('default task guidance', () => {
     );
   });
 
-  it('requires a concrete verification method in each task (#345)', () => {
+  it('states what done means for each task without making a test run the condition (#345)', () => {
     const tasks = defaultSchema.artifacts.find(artifact => artifact.id === 'tasks');
     expect(tasks).toBeDefined();
-    expect(tasks!.instruction).toContain('Each task MUST state how to verify completion');
+    expect(tasks!.instruction).toContain('Each task MUST state what done means for it');
     expect(tasks!.instruction).toMatch(
-      /a command, observable\s+behavior, or delivered artifact; a test only when it checks that\s+required behavior/
+      /observable behavior, a delivered\s+artifact, or the output of a command the user runs/
+    );
+    expect(tasks!.instruction).toMatch(/Put it in that\s+task's checkbox description/);
+    expect(tasks!.instruction).toMatch(
+      /Do not make running tests, or the full\s+suite, a task's completion condition/
     );
     expect(tasks!.instruction).toMatch(
-      /Put the\s+verification in\s+that task's checkbox description/
-    );
-    expect(tasks!.instruction).toMatch(
-      /Use a separate verification task only\s+when it checks broader integration or system behavior that spans\s+multiple implementation tasks/
+      /Use a separate task only when it\s+checks broader integration or system behavior that spans multiple\s+implementation tasks/
     );
 
     const example = tasks!.instruction.match(/```\s*([\s\S]*?)```/)?.[1];
     expect(example).toBeDefined();
     const numberedTasks = example!.split('\n').filter(line => /^- \[ \] \d+\.\d+ /.test(line));
     expect(numberedTasks).toHaveLength(5);
-    expect(numberedTasks.every(line => /\bverify\b/i.test(line))).toBe(true);
+    expect(numberedTasks.every(line => /\b(?:verify|done when)\b/i.test(line))).toBe(true);
     expect(numberedTasks[0]).toContain('expected files are present');
     expect(numberedTasks[1]).toContain('package installation succeeds');
-    expect(numberedTasks[2]).toContain('export test passes');
-    expect(numberedTasks[3]).toContain('unit tests cover quoting and delimiters');
+    expect(numberedTasks[2]).toContain('exporting a project writes the file the spec describes');
+    expect(numberedTasks[3]).toContain('come out quoted as the spec requires');
     expect(numberedTasks[4]).toContain('Document the export API');
+    expect(example).not.toMatch(/tests? (?:passes|pass|cover)/i);
     expect(example).not.toMatch(/^- \[ \] \d+\.\d+ (?:verify|run (?:the )?verification)\b/im);
   });
 

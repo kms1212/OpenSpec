@@ -58,6 +58,6 @@ describe('published schema reference', () => {
     expect(doc).toContain(
       'Each task group MUST land the tests and documentation its own work'
     );
-    expect(doc).toContain('Each task MUST state how to verify completion');
+    expect(doc).toContain('Each task MUST state what done means for it');
   });
 });

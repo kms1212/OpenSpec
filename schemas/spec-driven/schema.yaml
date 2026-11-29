@@ -265,13 +265,17 @@ artifacts:
         this change to be archived, preserve those steps as plain bullets in an
         optional `## Workflow follow-up` section at the end of tasks.md. These
         bullets are reference information outside tracked task progress.
-      - Each task MUST state how to verify completion against the behavior the
-        specs require or a result the user sees (a command, observable
-        behavior, or delivered artifact; a test only when it checks that
-        required behavior, never one that pins internal structure). Put the
-        verification in that task's checkbox description. Use a separate verification task only
-        when it checks broader integration or system behavior that spans
-        multiple implementation tasks.
+      - Each task MUST state what done means for it: the behavior the specs
+        require or a result the user sees (observable behavior, a delivered
+        artifact, or the output of a command the user runs). Put it in that
+        task's checkbox description. Do not make running tests, or the full
+        suite, a task's completion condition. A test that checks the required
+        behavior can be evidence for it, never the condition itself, and never
+        one that pins internal structure; tests run only when their result
+        would change what you do next, and the full suite runs once when the
+        change is finished (`qef:testing`). Use a separate task only when it
+        checks broader integration or system behavior that spans multiple
+        implementation tasks.
       - Each task group MUST land the tests and documentation its own work
         calls for. Do NOT collect testing or documentation into a final group -
         when a late group first exercises work from an early one, the failures
@@ -291,8 +295,8 @@ artifacts:
 
       ## 2. Core Implementation
 
-      - [ ] 2.1 Implement data export function and verify the export test passes
-      - [ ] 2.2 Add CSV formatting utilities and verify unit tests cover quoting and delimiters
+      - [ ] 2.1 Implement data export function; done when exporting a project writes the file the spec describes
+      - [ ] 2.2 Add CSV formatting utilities; done when fields with commas, quotes and newlines come out quoted as the spec requires
       - [ ] 2.3 Document the export API in docs/export.md and verify the documented command runs as written
       ```
 
@@ -323,7 +327,7 @@ apply:
     While working through tasks, invoke the qef skill for each situation
     before acting in it:
     - Reading or writing code → `qef:dev`
-    - Writing or fixing a test, or a test fails → `qef:testing`
+    - Writing, fixing or running a test, or a test fails → `qef:testing`
     - Running a long command (build, full test, CI wait, server) → `qef:command`
     - Looking for the cause of an error or unexpected behavior → `qef:investigate`
     - Renaming, moving or replacing existing code, or bringing a lint rule, type check or other check into existing code → `qef:refactor`
