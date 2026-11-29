@@ -566,10 +566,16 @@ describe('getAvailableCliUpdate', () => {
   });
 });
 
+// A package path under the npm global root that no real install occupies, so
+// a linked source checkout of openspec on the machine cannot make it read as
+// a source install.
+const npmGlobalFixture = () =>
+  path.join(npmGlobalRoots()[0], '@fission-ai', 'openspec-test-fixture');
+
 describe('getCliInstallInfo', () => {
   it('reports known global package managers and their update commands', () => {
     const cases: Array<[string, string]> = [
-      [path.join(npmGlobalRoots()[0], '@fission-ai', 'openspec'), 'npm'],
+      [npmGlobalFixture(), 'npm'],
       [path.join(HOME_ROOT, 'Library', 'pnpm', 'global', '5', 'node_modules', 'pkg'), 'pnpm'],
       [path.join(HOME_ROOT, '.bun', 'install', 'global', 'node_modules', 'pkg'), 'bun'],
       [path.join(HOME_ROOT, '.volta', 'tools', 'image', 'packages', 'x', 'pkg'), 'volta'],
@@ -907,7 +913,7 @@ describe('offerCliUpgrade', () => {
     // npm resolves `npm install -g` against npm_config_registry, which npm may
     // have read from a cloned repository's .npmrc — so a non-default registry
     // may inform the check but must never drive an install prompt.
-    const npmGlobal = path.join(npmGlobalRoots()[0], '@fission-ai', 'openspec');
+    const npmGlobal = npmGlobalFixture();
     const base = { installDir: npmGlobal, projectPath: PROJECT_ROOT, interactive: true, stdoutIsTty: true };
     expect(canSelfUpgrade(npmGlobal, PROJECT_ROOT)).toBe(true);
 
@@ -926,7 +932,7 @@ describe('offerCliUpgrade', () => {
 
   it('offers only for an npm-owned global install', () => {
     // Anchored on this machine's real npm root so the case is not fictional.
-    const npmGlobal = path.join(npmGlobalRoots()[0], '@fission-ai', 'openspec');
+    const npmGlobal = npmGlobalFixture();
     expect(canSelfUpgrade(npmGlobal, PROJECT_ROOT)).toBe(true);
 
     // `npm install -g` is the only command we run, so anything npm does not
@@ -945,7 +951,7 @@ describe('offerCliUpgrade', () => {
   });
 
   it('asks only where the answer can be given and acted on', () => {
-    const npmGlobal = path.join(npmGlobalRoots()[0], '@fission-ai', 'openspec');
+    const npmGlobal = npmGlobalFixture();
     const base = { installDir: npmGlobal, projectPath: PROJECT_ROOT };
 
     expect(shouldOfferUpgrade({ ...base, interactive: true, stdoutIsTty: true })).toBe(true);
