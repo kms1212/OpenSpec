@@ -97,7 +97,27 @@ The instruction sent to the agent when it drafts this artifact (from [schema.yam
 ```md
 Create the proposal document that establishes WHY this change is needed.
 
+Every later judgment in this change (scope, design, what counts as done)
+is made against the Purpose and Done When written here, not against
+elements such as passing tests, a small diff, or the wording of a rule.
+
 Sections:
+- **Purpose**: What the user is ultimately trying to get, quoting the
+  user's own words. Take what the words point to as a whole: do not
+  narrow it to the literal phrase or an example, do not widen it, and do
+  not turn an opinion or a question into an instruction. A metaphor maps
+  to what it points to, not to one phrase of it.
+- **Done When**: The state in which the user would say this is done,
+  stated as results the user sees or uses. A passing test is not a Done
+  When condition; it can only be evidence for one.
+- **Existing Solutions**: What you looked for before choosing an approach
+  - standards, official documentation, the project's own precedent
+  (existing modules, helpers, conventions), libraries - each with its
+  source (`path:line` or URL), and why it is or is not used. Do this
+  search before writing the rest of the proposal; an approach chosen
+  without it is not a proposal. Search in the order, and record what
+  you found and the commands you used, as `qef:dev`'s
+  「쓰기 전에 이미 있는 것을 찾는다」 says.
 - **Why**: 1-2 sentences on the problem or opportunity. What problem does this solve? Why now?
 - **What Changes**: Bullet list of changes. Be specific about new capabilities, modifications, or removals. Mark breaking changes with **BREAKING**.
 - **Capabilities**: Identify which specs will be created or modified:
@@ -314,12 +334,20 @@ The instruction sent to the agent when it drafts this artifact (from [schema.yam
 Create the design document that explains HOW to implement the change.
 
 When to include design.md (create only if any apply):
+- A fix to a defect (its cause and every place the cause reaches)
 - Cross-cutting change (multiple services/modules) or new architectural pattern
 - New external dependency or significant data model changes
 - Security, performance, or migration complexity
 - Ambiguity that benefits from technical decisions before coding
 
 Sections:
+- **Cause and Its Reach**: For a fix, the cause (not the symptom) and
+  every place the same cause appears, by path. The design covers all of
+  them with one structure. Do not add an exception path or workaround
+  the user did not ask for; if the structure cannot carry a case, change
+  the structure or ask the user. One exception becomes the precedent the
+  next change copies. Behavior that must differ by kind is not an
+  exception.
 - **Context**: Only the current state and constraints needed to explain the approach. Reference the proposal for motivation instead of restating it (e.g., "See proposal.md - Why").
 - **Goals / Non-Goals**: What this design achieves and explicitly excludes. Don't restate the proposal's scope - add only design-level boundaries.
 - **Decisions**: Key technical choices with rationale (why X over Y?). Include alternatives considered for each decision.
@@ -331,6 +359,18 @@ Sections:
 Open questions are for genuinely deferrable unknowns, not decisions you
 skipped. If a question would change the specs, the chosen approach, or
 the task breakdown, resolve it now - ask the user instead of guessing.
+
+When a decision is one of these, invoke the qef skill for it before
+writing that decision, and record which of its questions the decision
+answers:
+- The cause of a defect and every place it reaches (Cause and Its Reach) → `qef:investigate`
+- How strictly a value, structure or behavior is enforced, and which rules become lint or type-check settings → `qef:dev`
+- Types, classes, enums, stored fields or columns → `qef:model`
+- Tables, columns, relations, indexes, how a list is paged → `qef:db`
+- Files, modules, packages, dependency direction, data flow, screen paths → `qef:layout`
+- What a human-facing screen shows, its flow, input and wording → `qef:ux`; its appearance → `qef:ui`
+- Structure of a web API or browser frontend → `qef:web`
+- What a document for readers says, its terms, and how it uses headings, tables, figures and references → `qef:doc`
 
 Focus on architecture and approach, not line-by-line implementation.
 The proposal covers why and what; design covers how. Reference the
@@ -382,16 +422,20 @@ unfinished. A line with no checkbox is not tracked at all.
 Guidelines:
 - Group related tracked tasks under ## numbered headings
 - Each tracked task MUST be a checkbox: `- [ ] X.Y Task description`
-- Tasks should be small enough to complete in one session
+- Size tasks by the structure the design chose, not by how small a diff
+  can be. A task does not add an exception path or workaround the user
+  did not ask for, in code or in documents and generators.
 - Order tasks by dependency (what must be done first?)
 - Track implementation and verification work that can be completed before
   archive. If the requested workflow includes archive or work that requires
   this change to be archived, preserve those steps as plain bullets in an
   optional `## Workflow follow-up` section at the end of tasks.md. These
   bullets are reference information outside tracked task progress.
-- Each task MUST state how to verify completion (a test, command,
-  observable behavior, or delivered artifact). Put the verification in
-  that task's checkbox description. Use a separate verification task only
+- Each task MUST state how to verify completion against the behavior the
+  specs require or a result the user sees (a command, observable
+  behavior, or delivered artifact; a test only when it checks that
+  required behavior, never one that pins internal structure). Put the
+  verification in that task's checkbox description. Use a separate verification task only
   when it checks broader integration or system behavior that spans
   multiple implementation tasks.
 - Each task group MUST land the tests and documentation its own work
@@ -454,7 +498,35 @@ The instruction sent to the agent when implementation starts (from [schema.yaml]
 
 ```md
 Read context files, work through pending tasks, mark complete as you go.
-Pause if you hit blockers or need clarification.
+Stop only for a decision the user must make: approving a proposal you
+put forward, or work outside this change. When something blocks you,
+find its cause (`qef:investigate`) and go on. When the next step is
+clear from proposal.md, tasks.md, the commits and the working tree,
+take it without offering choices.
+
+While working through tasks, invoke the qef skill for each situation
+before acting in it:
+- Reading or writing code → `qef:dev`
+- Writing or fixing a test, or a test fails → `qef:testing`
+- Running a long command (build, full test, CI wait, server) → `qef:command`
+- Looking for the cause of an error or unexpected behavior → `qef:investigate`
+- Renaming, moving or replacing existing code, or bringing a lint rule, type check or other check into existing code → `qef:refactor`
+- Writing a schema, a migration, or code that reads or writes the database → `qef:db`
+- A change brings a language into the repository for the first time → that language's qef skill, its 「들일 때」 section
+- A project with package.json or tsconfig.json → `qef:js-ts`
+- A project with pyproject.toml, setup.py or requirements.txt → `qef:python`
+- Writing or revising a document for readers (spec, manual, README, design doc, report) → `qef:doc`
+- Writing or building a LaTeX document (.tex, .sty, .cls) → `qef:latex`
+- Reading, writing or checking a Sail model (.sail, .sail_project) → `qef:sail`
+- Handing work to a subagent or another session → `qef:delegate`
+- Writing or changing rules, skills, agent instructions or memory → `qef:rules`
+- Implementing a browser feature (dialog, popover, form, layout, animation, performance) → `modern-web-guidance`
+- A decision listed for design.md comes up during work → that skill
+
+Before saying the change is done, check each Done When condition in
+proposal.md against what was actually built and state the evidence for
+each. Passing tests alone do not make it done. A defect you find on the
+way is fixed, not just reported.
 ```
 
 ## schema.yaml

@@ -131,10 +131,10 @@ describe('default task guidance', () => {
     expect(tasks).toBeDefined();
     expect(tasks!.instruction).toContain('Each task MUST state how to verify completion');
     expect(tasks!.instruction).toMatch(
-      /a test, command,\s+observable behavior, or delivered artifact/
+      /a command, observable\s+behavior, or delivered artifact; a test only when it checks that\s+required behavior/
     );
     expect(tasks!.instruction).toMatch(
-      /Put the verification in\s+that task's checkbox description/
+      /Put the\s+verification in\s+that task's checkbox description/
     );
     expect(tasks!.instruction).toMatch(
       /Use a separate verification task only\s+when it checks broader integration or system behavior that spans\s+multiple implementation tasks/
