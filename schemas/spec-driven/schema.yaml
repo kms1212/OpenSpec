@@ -219,6 +219,7 @@ artifacts:
       writing that decision, and record which of its questions the decision
       answers:
       - The cause of a defect and every place it reaches (Cause and Its Reach) → `qef:investigate`
+      - How strictly a value, structure or behavior is enforced, and which rules become lint or type-check settings → `qef:dev`
       - Types, classes, enums, stored fields or columns → `qef:model`
       - Tables, columns, relations, indexes, how a list is paged → `qef:db`
       - Files, modules, packages, dependency direction, data flow, screen paths → `qef:layout`
@@ -325,7 +326,7 @@ apply:
     - Writing or fixing a test, or a test fails → `qef:testing`
     - Running a long command (build, full test, CI wait, server) → `qef:command`
     - Looking for the cause of an error or unexpected behavior → `qef:investigate`
-    - Renaming, moving or replacing existing code → `qef:refactor`
+    - Renaming, moving or replacing existing code, or bringing a lint rule, type check or other check into existing code → `qef:refactor`
     - Writing a schema, a migration, or code that reads or writes the database → `qef:db`
     - A change brings a language into the repository for the first time → that language's qef skill, its 「들일 때」 section
     - A project with package.json or tsconfig.json → `qef:js-ts`
