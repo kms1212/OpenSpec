@@ -26,16 +26,16 @@
 
 ## 3. Schema instructions and reference
 
-- [ ] 3.1 Number Done When items `DW<n>:` in the proposal template and
+- [x] 3.1 Number Done When items `DW<n>:` in the proposal template and
       instruction, and make the tasks template and instruction name the IDs a
       task serves without restating them; done when `openspec instructions
       proposal` and `openspec instructions tasks` print the new wording and the
       task example names IDs (DW1)
-- [ ] 3.2 Put the baseline check order into the apply instruction's last
+- [x] 3.2 Put the baseline check order into the apply instruction's last
       paragraph; done when `openspec instructions apply` prints it with the
       comparison against the user's words in Purpose and the restore and
       report steps, and no general re-verify step (DW5)
-- [ ] 3.3 Quote the new instructions and templates on
+- [x] 3.3 Quote the new instructions and templates on
       `docs-lab/reference/schemas/spec-driven/index.md`, mention the baseline
       file in its change-folder example, and update the template tests; done
       when the parity and propose tests hold the new text (DW1, DW5, DW6)

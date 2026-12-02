@@ -32,7 +32,7 @@ Two artifacts can be skipped:
 
 ## Example change folder
 
-A change named `add-user-auth`, with every artifact drafted:
+A change named `add-user-auth`, with every artifact drafted and apply started:
 
 ```text
 openspec/changes/add-user-auth/
@@ -42,7 +42,8 @@ openspec/changes/add-user-auth/
 │   └── user-auth/
 │       └── spec.md     one delta spec per capability
 ├── design.md
-└── tasks.md
+├── tasks.md
+└── .openspec-done-when.md   Done When as it was when apply first ran
 ```
 
 ## proposal.md
@@ -62,7 +63,8 @@ The template the agent receives as the output format ([templates/proposal.md](ht
 
 ## Done When
 
-<!-- The state in which the user would call this done, as results the user sees or uses. Not "tests pass". -->
+<!-- The state in which the user would call this done, as results the user sees or uses. Not "tests pass". One list item per condition, each opening with its ID so tasks can name it. -->
+- DW1: <!-- condition -->
 
 ## Existing Solutions
 
@@ -121,7 +123,9 @@ Sections:
   to what it points to, not to one phrase of it.
 - **Done When**: The state in which the user would say this is done,
   stated as results the user sees or uses. A passing test is not a Done
-  When condition; it can only be evidence for one.
+  When condition; it can only be evidence for one. Write each condition
+  as its own list item that opens with an ID (`- DW1: ...`,
+  `- DW2: ...`), so tasks can name it instead of restating it.
 - **Existing Solutions**: What you looked for before choosing an approach
   - standards, official documentation, the project's own precedent
   (existing modules, helpers, conventions), libraries - each with its
@@ -409,13 +413,13 @@ The template the agent receives as the output format ([templates/tasks.md](https
 
 ## 1. <!-- Task Group Name -->
 
-- [ ] 1.1 <!-- Task description -->
-- [ ] 1.2 <!-- Task description -->
+- [ ] 1.1 <!-- Task description --> (<!-- Done When IDs it serves -->)
+- [ ] 1.2 <!-- Task description --> (<!-- Done When IDs it serves -->)
 
 ## 2. <!-- Task Group Name -->
 
-- [ ] 2.1 <!-- Task description -->
-- [ ] 2.2 <!-- Task description -->
+- [ ] 2.1 <!-- Task description --> (<!-- Done When IDs it serves -->)
+- [ ] 2.2 <!-- Task description --> (<!-- Done When IDs it serves -->)
 ```
 
 ### Instructions
@@ -458,6 +462,12 @@ Guidelines:
   change is finished (`qef:testing`). Use a separate task only when it
   checks broader integration or system behavior that spans multiple
   implementation tasks.
+- Each task names the Done When items in proposal.md it serves by their
+  IDs, at the end of its description: `(DW1, DW3)`. Do not restate a
+  Done When condition in a task. A task's done states that task's own
+  result and never stands in for a Done When item with something weaker.
+  `openspec validate` warns about a task that names no Done When ID or
+  one the proposal does not have, and about a Done When ID no task names.
 - Each task group MUST land the tests and documentation its own work
   calls for. Do NOT collect testing or documentation into a final group -
   when a late group first exercises work from an early one, the failures
@@ -472,14 +482,14 @@ Example:
 
 ## 1. Setup
 
-- [ ] 1.1 Create new module structure and verify expected files are present
-- [ ] 1.2 Add dependencies to package.json and verify package installation succeeds
+- [ ] 1.1 Create new module structure and verify expected files are present (DW1)
+- [ ] 1.2 Add dependencies to package.json and verify package installation succeeds (DW1)
 
 ## 2. Core Implementation
 
-- [ ] 2.1 Implement data export function; done when exporting a project writes the file the spec describes
-- [ ] 2.2 Add CSV formatting utilities; done when fields with commas, quotes and newlines come out quoted as the spec requires
-- [ ] 2.3 Document the export API in docs/export.md and verify the documented command runs as written
+- [ ] 2.1 Implement data export function; done when exporting a project writes the file the spec describes (DW1)
+- [ ] 2.2 Add CSV formatting utilities; done when fields with commas, quotes and newlines come out quoted as the spec requires (DW2)
+- [ ] 2.3 Document the export API in docs/export.md and verify the documented command runs as written (DW3)
 ```
 
 When applicable, append workflow follow-up as plain bullets, for example:
@@ -499,6 +509,7 @@ The handoff from planning to implementation. Apply is the phase that works throu
 
 - **Starts**: once `tasks.md` exists and lists at least one task.
 - **Tracks**: the checkboxes in `tasks.md`. Checking them off is the progress record.
+- **Records**: the first time `openspec instructions apply` runs without being blocked, it copies the proposal's Done When into `.openspec-done-when.md`. Later runs leave the file as it is, and `openspec validate` reports how Done When moved from it.
 - **Ends**: every checkbox checked. OpenSpec then suggests archiving the change.
 
 ### Settings
@@ -543,10 +554,19 @@ before acting in it:
 - Implementing a browser feature (dialog, popover, form, layout, animation, performance) → `modern-web-guidance`
 - A decision listed for design.md comes up during work → that skill
 
-Before saying the change is done, check each Done When condition in
-proposal.md against what was actually built and state the evidence for
-each. Passing tests alone do not make it done. A defect you find on the
-way is fixed, not just reported.
+Done When in proposal.md may be corrected while you work. Before saying
+the change is done:
+1. Run `openspec validate <change>`. Its INFO lines list each Done When
+   item that changed, was added or was removed since apply first ran for
+   this change, with the text it had then.
+2. Hold each of those items against the user's words quoted in Purpose.
+   Return each item those words do not support to its earlier text:
+   restore a changed item, put back a removed one, drop an added one.
+3. Report the Done When changes you keep to the user, each with the
+   words in Purpose that support it.
+4. Check each Done When item against what was actually built and state
+   the evidence for each. Passing tests alone do not make it done.
+A defect you find on the way is fixed, not just reported.
 ```
 
 ## schema.yaml

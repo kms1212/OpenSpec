@@ -6,7 +6,8 @@
 
 ## Done When
 
-<!-- The state in which the user would call this done, as results the user sees or uses. Not "tests pass". -->
+<!-- The state in which the user would call this done, as results the user sees or uses. Not "tests pass". One list item per condition, each opening with its ID so tasks can name it. -->
+- DW1: <!-- condition -->
 
 ## Existing Solutions
 

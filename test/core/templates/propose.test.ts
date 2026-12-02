@@ -21,6 +21,10 @@ import { getCommandContents } from '../../../src/core/shared/skill-generation.js
 import { MAX_CONTEXT_SIZE } from '../../../src/core/project-config.js';
 import { ALL_WORKFLOWS } from '../../../src/core/profiles.js';
 import { parseTaskLines } from '../../../src/utils/task-progress.js';
+import {
+  findDoneWhenLinkIssues,
+  readDoneWhenItems,
+} from '../../../src/core/validation/done-when.js';
 
 // The bodies every workflow profile receives: the text does not vary with the
 // profile.
@@ -153,6 +157,28 @@ describe('default task guidance', () => {
     expect(numberedTasks[4]).toContain('Document the export API');
     expect(example).not.toMatch(/tests? (?:passes|pass|cover)/i);
     expect(example).not.toMatch(/^- \[ \] \d+\.\d+ (?:verify|run (?:the )?verification)\b/im);
+  });
+
+  // The example is what agents copy, so it has to be a task list validate
+  // accepts: every task names the Done When items it serves.
+  it('links every example task to a Done When ID the way validate reads it', () => {
+    const tasks = defaultSchema.artifacts.find(artifact => artifact.id === 'tasks');
+    const example = tasks!.instruction.match(/```\s*([\s\S]*?)```/)?.[1];
+    const proposal = {
+      path: 'proposal.md',
+      content: '## Done When\n\n- DW1: Exports work.\n- DW2: Fields are quoted.\n- DW3: The API is documented.\n',
+    };
+
+    expect(findDoneWhenLinkIssues(proposal, [{ path: 'tasks.md', content: example! }])).toEqual([]);
+  });
+
+  it('gives the proposal template a Done When item that already carries an ID', () => {
+    const template = fs.readFileSync(
+      path.join(repoRoot, 'schemas', 'spec-driven', 'templates', 'proposal.md'),
+      'utf-8'
+    );
+
+    expect(readDoneWhenItems(template)).toEqual([expect.objectContaining({ id: 'DW1' })]);
   });
 
   // #1952: agents parked testing and documentation in one trailing group, so a
