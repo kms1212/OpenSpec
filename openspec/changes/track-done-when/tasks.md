@@ -42,14 +42,19 @@
 
 ## 4. Integration
 
-- [ ] 4.1 Build and run the global `openspec` on a scratch project: a change
+- [x] 4.1 Build and run the global `openspec` on a scratch project: a change
       with a missing ID, an unlinked task, and a Done When edited after
       `openspec instructions apply`; done when the output shows the warnings
       and the INFO lines from DW2 and DW4 and the baseline from DW3 (DW2, DW3,
       DW4, DW6)
-- [ ] 4.2 Run lint, typecheck and the full test suite once, and validate this
+- [x] 4.2 Run lint, typecheck and the full test suite once, and validate this
       repository's changes with `openspec validate --all --strict`; done when
       nothing fails that passed before this change (DW2, DW4, DW6)
+      (`validate --all --strict` still fails on six main specs this change does
+      not touch - ai-tool-paths, artifact-graph, cli-archive, cli-validate,
+      cli-view, oh-my-pi-tool - for requirement text over 500 characters; the
+      full suite's one failure, a second config warning from apply, was caused
+      here and fixed)
 
 ## Workflow follow-up
 
