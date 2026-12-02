@@ -2,14 +2,14 @@
 
 ## 1. Done When ID checks
 
-- [ ] 1.1 Move `usesBuiltInSpecDrivenSchema` into `src/utils/change-metadata.ts`
+- [x] 1.1 Move `usesBuiltInSpecDrivenSchema` into `src/utils/change-metadata.ts`
       and call it from the validator; done when task-numbering warnings appear
       for the same changes as before (DW2, DW3)
-- [ ] 1.2 Add `src/core/validation/done-when.ts` reading the Done When section
+- [x] 1.2 Add `src/core/validation/done-when.ts` reading the Done When section
       into items with ID and line, and returning the ID findings; done when
       each case in the `cli-validate` ID requirement yields its finding and a
       proposal without Done When yields none (DW2)
-- [ ] 1.3 Call the ID checks from `collectTaskFileIssues` as warnings; done when
+- [x] 1.3 Call the ID checks from `collectTaskFileIssues` as warnings; done when
       `openspec validate <change>` on a fixture shows each warning with its file
       and line, and the cases are covered by tests through `Validator` (DW2)
 

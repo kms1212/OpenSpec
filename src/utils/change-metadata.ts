@@ -6,9 +6,15 @@ import {
   ChangeMetadataSchema,
   type ChangeMetadata,
 } from '../core/change-metadata/index.js';
-import { listSchemas, resolveSchema } from '../core/artifact-graph/resolver.js';
+import {
+  getPackageSchemasDir,
+  getSchemaDir,
+  listSchemas,
+  resolveSchema,
+} from '../core/artifact-graph/resolver.js';
 import { readProjectConfig, type ProjectConfig } from '../core/project-config.js';
 import { sanitizeInline } from '../core/references.js';
+import { FileSystemUtils } from './file-system.js';
 
 export const METADATA_FILENAME = '.openspec.yaml';
 
@@ -295,6 +301,30 @@ export function resolveSchemaForChange(
 
   // 4. Default
   return 'spec-driven';
+}
+
+/**
+ * True when the change resolves to the package's own `spec-driven` schema. A
+ * project schema that merely reuses the name is not it, so checks written
+ * against the built-in template never fire on someone else's format.
+ */
+export function usesBuiltInSpecDrivenSchema(changeDir: string, projectRoot: string): boolean {
+  try {
+    const schemaName = resolveSchemaForChange(changeDir, undefined, projectRoot).replace(
+      /\.ya?ml$/,
+      ''
+    );
+    if (schemaName !== 'spec-driven') return false;
+    const schemaDir = getSchemaDir(schemaName, projectRoot);
+    if (schemaDir === null) return false;
+    const builtInSchemaDir = path.join(getPackageSchemasDir(), 'spec-driven');
+    return (
+      FileSystemUtils.canonicalizeExistingPath(schemaDir) ===
+      FileSystemUtils.canonicalizeExistingPath(builtInSchemaDir)
+    );
+  } catch {
+    return false;
+  }
 }
 
 export interface MetadataMarker {
