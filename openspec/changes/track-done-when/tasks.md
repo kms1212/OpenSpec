@@ -15,11 +15,11 @@
 
 ## 2. Done When baseline
 
-- [ ] 2.1 Write `.openspec-done-when.md` from `applyInstructionsCommand` when
+- [x] 2.1 Write `.openspec-done-when.md` from `applyInstructionsCommand` when
       apply is not blocked, without replacing an existing file; done when the
       first run writes it, a second run after editing the proposal leaves it,
       and a blocked run writes nothing, with tests for the three (DW3)
-- [ ] 2.2 Compare the baseline with the proposal in change validation and report
+- [x] 2.2 Compare the baseline with the proposal in change validation and report
       changed, added and removed items as INFO; done when the scenarios in the
       `cli-validate` baseline requirement hold in tests and `--strict` still
       passes with only these findings (DW4)

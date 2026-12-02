@@ -143,3 +143,100 @@ describe('openspec validate checks the link from tasks to Done When', () => {
     expect(issues.filter((issue) => /Done When/.test(issue.message))).toEqual([]);
   });
 });
+
+describe('openspec instructions apply records Done When and validate reports how it moved', () => {
+  let projectDir: string;
+  const changeDir = () => path.join(projectDir, 'openspec', 'changes', 'export');
+  const baselinePath = () => path.join(changeDir(), '.openspec-done-when.md');
+
+  const write = async (relative: string, content: string) => {
+    const file = path.join(changeDir(), relative);
+    await fs.mkdir(path.dirname(file), { recursive: true });
+    await fs.writeFile(file, content, 'utf-8');
+  };
+
+  const proposal = (doneWhen: string[]) =>
+    ['# Proposal', '', '## Purpose', '', 'Export data, "every wrong statement fixed".', '', '## Done When', '', ...doneWhen, '', '## Why', '', 'Users asked.', ''].join(
+      '\n'
+    );
+
+  const original = ['- DW1: The export writes a CSV file.', '- DW2: Every wrong statement is fixed and listed in the record.'];
+
+  beforeAll(async () => {
+    projectDir = await fs.mkdtemp(path.join(tmpdir(), 'openspec-done-when-baseline-e2e-'));
+    await write(
+      'specs/export/spec.md',
+      [
+        '## ADDED Requirements',
+        '',
+        '### Requirement: Export SHALL write CSV',
+        'The system SHALL write CSV.',
+        '',
+        '#### Scenario: Export',
+        '- **WHEN** the user exports',
+        '- **THEN** a CSV file is written',
+        '',
+      ].join('\n')
+    );
+    await write('proposal.md', proposal(original));
+    await write('design.md', '# Design\n');
+  });
+
+  afterAll(async () => {
+    await fs.rm(projectDir, { recursive: true, force: true });
+  });
+
+  const applyInstructions = () =>
+    runCLI(['instructions', 'apply', '--change', 'export', '--json'], { cwd: projectDir });
+
+  it('records nothing while apply is blocked on missing tasks', async () => {
+    const result = await applyInstructions();
+
+    expect(JSON.parse(result.stdout).state).toBe('blocked');
+    await expect(fs.access(baselinePath())).rejects.toThrow();
+  });
+
+  it('records Done When on the first unblocked run and keeps it on later runs', async () => {
+    await write('tasks.md', '## 1. Work\n\n- [ ] 1.1 Write the file (DW1)\n- [ ] 1.2 Fix and list (DW2)\n');
+
+    expect((await applyInstructions()).exitCode).toBe(0);
+    const first = await fs.readFile(baselinePath(), 'utf-8');
+    expect(first).toContain(['## Done When', '', ...original].join('\n'));
+
+    await write('proposal.md', proposal([original[0], '- DW2: What remains is in tasks.', '- DW3: It runs offline.']));
+    await write('tasks.md', '## 1. Work\n\n- [ ] 1.1 Write the file (DW1)\n- [ ] 1.2 Fix and list (DW2)\n- [ ] 1.3 Offline (DW3)\n');
+    expect((await applyInstructions()).exitCode).toBe(0);
+    expect(await fs.readFile(baselinePath(), 'utf-8')).toBe(first);
+  });
+
+  it('reports the moved items as INFO with both texts, without failing --strict', async () => {
+    const result = await runCLI(['validate', '--type', 'change', 'export', '--strict', '--json'], { cwd: projectDir });
+    const item = JSON.parse(result.stdout).items[0];
+
+    expect(result.exitCode).toBe(0);
+    expect(item.valid).toBe(true);
+    expect(item.issues).toEqual([
+      expect.objectContaining({
+        level: 'INFO',
+        path: 'proposal.md',
+        line: 10,
+        message: expect.stringContaining(
+          'Done When DW2 changed since apply started (baseline in .openspec-done-when.md). Was: "Every wrong statement is fixed and listed in the record.". Now: "What remains is in tasks.".'
+        ),
+      }),
+      expect.objectContaining({
+        level: 'INFO',
+        path: 'proposal.md',
+        line: 11,
+        message: expect.stringContaining('Done When DW3 was added since apply started'),
+      }),
+    ]);
+  });
+
+  it('shows the report in the default text output', async () => {
+    const result = await runCLI(['validate', '--type', 'change', 'export'], { cwd: projectDir });
+
+    expect(result.exitCode).toBe(0);
+    expect(result.stderr).toContain('[INFO] proposal.md: Done When DW2 changed since apply started');
+  });
+});

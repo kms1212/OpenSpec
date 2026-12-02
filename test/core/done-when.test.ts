@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  DONE_WHEN_BASELINE_FILENAME,
+  extractDoneWhenSection,
+  findDoneWhenDrift,
   findDoneWhenLinkIssues,
   readDoneWhenItems,
+  renderDoneWhenBaseline,
 } from '../../src/core/validation/done-when.js';
 
 const proposal = (doneWhen: string[]): { path: string; content: string } => ({
@@ -169,5 +173,83 @@ describe('findDoneWhenLinkIssues', () => {
 
     expect(findDoneWhenLinkIssues({ path: 'proposal.md', content: '# Proposal\n\n## Why\n\nx\n' }, unlinked)).toEqual([]);
     expect(findDoneWhenLinkIssues(proposal(['<!-- placeholder -->']), unlinked)).toEqual([]);
+  });
+});
+
+describe('Done When baseline', () => {
+  const baselineOf = (doneWhen: string[]) => {
+    const section = extractDoneWhenSection(proposal(doneWhen).content);
+    expect(section).not.toBeNull();
+    return { path: DONE_WHEN_BASELINE_FILENAME, content: renderDoneWhenBaseline(section!) };
+  };
+
+  it('copies the section from its header to the next heading', () => {
+    expect(extractDoneWhenSection(proposal(['- DW1: One.', '- DW2: Two.']).content)).toBe(
+      '## Done When\n\n- DW1: One.\n- DW2: Two.'
+    );
+    expect(extractDoneWhenSection('# Proposal\n\n## Why\n\nx\n')).toBeNull();
+  });
+
+  it('reads back the items it was made from', () => {
+    const doneWhen = ['- DW1: One,', '  wrapped.', '- DW2: Two.'];
+    expect(readDoneWhenItems(baselineOf(doneWhen).content)?.map(({ id, text }) => ({ id, text }))).toEqual(
+      readDoneWhenItems(proposal(doneWhen).content)?.map(({ id, text }) => ({ id, text }))
+    );
+  });
+
+  it('reports nothing while Done When matches the baseline, rewrapped or not', () => {
+    const baseline = baselineOf(['- DW1: Every wrong statement is fixed and listed in the record.']);
+
+    expect(findDoneWhenDrift(baseline, proposal(['- DW1: Every wrong statement is fixed and listed in the record.']))).toEqual([]);
+    expect(findDoneWhenDrift(baseline, proposal(['- DW1: Every wrong statement is fixed', '  and listed in the record.']))).toEqual([]);
+  });
+
+  it('reports a changed item at its line with the baseline and the current text', () => {
+    const findings = findDoneWhenDrift(
+      baselineOf(['- DW1: One.', '- DW2: Every wrong statement is fixed and listed in the record.']),
+      proposal(['- DW1: One.', '- DW2: What remains is in tasks.'])
+    );
+
+    expect(findings).toEqual([
+      {
+        path: 'proposal.md',
+        line: FIRST_ITEM_LINE + 1,
+        message: expect.stringMatching(
+          /^Done When DW2 changed since apply started \(baseline in \.openspec-done-when\.md\)\. Was: "Every wrong statement is fixed and listed in the record\."\. Now: "What remains is in tasks\."\./
+        ),
+      },
+    ]);
+  });
+
+  it('reports an added item at its line and a removed item without one', () => {
+    const findings = findDoneWhenDrift(
+      baselineOf(['- DW1: One.', '- DW2: Two.']),
+      proposal(['- DW1: One.', '- DW3: Three.'])
+    );
+
+    expect(findings).toEqual([
+      { path: 'proposal.md', line: FIRST_ITEM_LINE + 1, message: expect.stringContaining('DW3 was added since apply started') },
+      { path: 'proposal.md', message: expect.stringContaining('DW2 was removed since apply started') },
+    ]);
+    expect(findings[0].message).toContain('"Three."');
+    expect(findings[1].message).toContain('Was: "Two."');
+  });
+
+  it('pairs an item without an ID by its text', () => {
+    const findings = findDoneWhenDrift(baselineOf(['- Old words.']), proposal(['- New words.']));
+
+    expect(findings.map(({ message }) => message.split(' since')[0])).toEqual([
+      'A Done When item without an ID was added',
+      'A Done When item without an ID was removed',
+    ]);
+  });
+
+  it('reports every item as removed when the proposal lost its Done When section', () => {
+    const findings = findDoneWhenDrift(baselineOf(['- DW1: One.']), {
+      path: 'proposal.md',
+      content: '# Proposal\n\n## Why\n\nx\n',
+    });
+
+    expect(findings).toEqual([{ path: 'proposal.md', message: expect.stringContaining('DW1 was removed') }]);
   });
 });

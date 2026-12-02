@@ -47,7 +47,12 @@ import { resolveTaskFilesForChange } from '../../utils/task-progress.js';
 import { findTaskNumberingIssues } from './task-numbering.js';
 import { findMissingTaskCheckboxIssues } from './task-checkboxes.js';
 import { findPurposePlaceholderIssue } from './purpose-placeholder.js';
-import { findDoneWhenLinkIssues, type DoneWhenDocument } from './done-when.js';
+import {
+  DONE_WHEN_BASELINE_FILENAME,
+  findDoneWhenDrift,
+  findDoneWhenLinkIssues,
+  type DoneWhenDocument,
+} from './done-when.js';
 
 export class Validator {
   private strictMode: boolean;
@@ -622,7 +627,7 @@ export class Validator {
     }
     if (usesBuiltInSpecDrivenSchema(changeDir, projectRoot)) {
       issues.push(...findTaskNumberingIssues(documents).map(toWarning));
-      const proposal = await this.readProposal(changeDir);
+      const proposal = await this.readChangeDocument(changeDir, 'proposal.md');
       if (proposal !== null) {
         // Same reason as the checkbox check: "no task names this ID" is a claim
         // about every task, which an unreadable task file withdraws.
@@ -631,19 +636,30 @@ export class Validator {
             toWarning
           )
         );
+        // A Done When change can be justified, so how Done When moved from the
+        // baseline apply recorded is shown without deciding validity: INFO is
+        // printed by default and `--strict` does not count it.
+        const baseline = await this.readChangeDocument(changeDir, DONE_WHEN_BASELINE_FILENAME);
+        if (baseline !== null) {
+          issues.push(
+            ...findDoneWhenDrift(baseline, proposal).map(
+              (finding): ValidationIssue => ({ level: 'INFO', ...finding })
+            )
+          );
+        }
       }
     }
     return issues;
   }
 
   /**
-   * The change's `proposal.md`, or null when it is absent or unreadable. The
-   * built-in `spec-driven` schema fixes that name, and only its changes read
-   * the file here.
+   * A file at the top of the change folder, named relative to it, or null when
+   * it is absent or unreadable. The built-in `spec-driven` schema fixes the
+   * proposal's name, and only its changes read these files here.
    */
-  private async readProposal(changeDir: string): Promise<DoneWhenDocument | null> {
+  private async readChangeDocument(changeDir: string, name: string): Promise<DoneWhenDocument | null> {
     try {
-      return { path: 'proposal.md', content: await fs.readFile(path.join(changeDir, 'proposal.md'), 'utf-8') };
+      return { path: name, content: await fs.readFile(path.join(changeDir, name), 'utf-8') };
     } catch {
       return null;
     }

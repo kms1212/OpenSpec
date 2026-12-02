@@ -16,6 +16,9 @@ import { parseLocatedTaskLines } from '../../utils/task-progress.js';
  * apply instruction leaves with the agent.
  */
 
+/** The file in a change folder that holds Done When as apply first saw it. */
+export const DONE_WHEN_BASELINE_FILENAME = '.openspec-done-when.md';
+
 export interface DoneWhenDocument {
   path: string;
   content: string;
@@ -131,6 +134,29 @@ export function readDoneWhenItems(content: string): DoneWhenItem[] | null {
 }
 
 /**
+ * The Done When section as written, header included, for the baseline file:
+ * the lines from `## Done When` up to the next heading of the same or a higher
+ * level, with trailing blank lines dropped. Null when there is no section.
+ */
+export function extractDoneWhenSection(content: string): string | null {
+  const lines = splitLines(content);
+  const section = readSectionLines(content);
+  if (section === null) return null;
+  const end = section.headerIndex + 1 + section.body.length;
+  return lines.slice(section.headerIndex, end).join('\n').trimEnd();
+}
+
+/** The baseline file's content for a Done When section. */
+export function renderDoneWhenBaseline(section: string): string {
+  return (
+    '<!-- Done When as proposal.md stated it when `openspec instructions apply` first ran\n' +
+    '     for this change. Written once and not updated: `openspec validate` reports how\n' +
+    '     proposal.md has moved from it. -->\n\n' +
+    `${section}\n`
+  );
+}
+
+/**
  * Warnings for each break in the link between Done When and the tasks: an item
  * without an ID, an ID two items share, a task naming no ID, a task naming an
  * ID the proposal lacks, and an ID no task names. The last is a claim about
@@ -208,5 +234,55 @@ export function findDoneWhenLinkIssues(
     }
   }
 
+  return findings;
+}
+
+function describeItem(item: DoneWhenItem): string {
+  return item.id === undefined ? 'A Done When item without an ID' : `Done When ${item.id}`;
+}
+
+/**
+ * How the proposal's Done When moved from the baseline: each item changed,
+ * added or removed, with the baseline and current text. Items pair by ID, and
+ * an item without an ID pairs by its text, so editing one reads as removing
+ * the old text and adding the new. Whitespace and wrapping do not count.
+ */
+export function findDoneWhenDrift(
+  baseline: DoneWhenDocument,
+  proposal: DoneWhenDocument
+): DoneWhenFinding[] {
+  const before = readDoneWhenItems(baseline.content) ?? [];
+  const after = readDoneWhenItems(proposal.content) ?? [];
+  const key = (item: DoneWhenItem): string => item.id ?? `text:${item.text}`;
+  const beforeByKey = new Map(before.map((item) => [key(item), item]));
+  const afterKeys = new Set(after.map(key));
+  const since = `since apply started (baseline in ${baseline.path})`;
+  const decide =
+    "Keep the change only if the user's words quoted in Purpose support it, and report it to the user with that ground; otherwise restore the baseline text.";
+
+  const findings: DoneWhenFinding[] = [];
+  for (const item of after) {
+    const old = beforeByKey.get(key(item));
+    if (old === undefined) {
+      findings.push({
+        path: proposal.path,
+        line: item.line,
+        message: `${describeItem(item)} was added ${since}: "${item.text}". ${decide}`,
+      });
+    } else if (old.text !== item.text) {
+      findings.push({
+        path: proposal.path,
+        line: item.line,
+        message: `${describeItem(item)} changed ${since}. Was: "${old.text}". Now: "${item.text}". ${decide}`,
+      });
+    }
+  }
+  for (const item of before) {
+    if (afterKeys.has(key(item))) continue;
+    findings.push({
+      path: proposal.path,
+      message: `${describeItem(item)} was removed ${since}. Was: "${item.text}". ${decide}`,
+    });
+  }
   return findings;
 }

@@ -52,7 +52,12 @@ import {
   type ArchiveInstructions,
 } from './shared.js';
 import { parseLocatedTaskLines, type ParsedTask } from '../../utils/task-progress.js';
-import { METADATA_FILENAME } from '../../utils/change-metadata.js';
+import { METADATA_FILENAME, usesBuiltInSpecDrivenSchema } from '../../utils/change-metadata.js';
+import {
+  DONE_WHEN_BASELINE_FILENAME,
+  extractDoneWhenSection,
+  renderDoneWhenBaseline,
+} from '../../core/validation/done-when.js';
 
 // -----------------------------------------------------------------------------
 // Types
@@ -716,6 +721,39 @@ export async function generateApplyInstructions(
   };
 }
 
+/**
+ * Copies the proposal's Done When into the change folder the first time apply
+ * runs for a `spec-driven` change, so `openspec validate` can show how Done When
+ * moved during implementation. The `wx` flag never replaces an existing
+ * baseline, even when two runs race: the file keeps Done When as it was when
+ * implementation started.
+ *
+ * This is the command's own side effect rather than `generateApplyInstructions`'s,
+ * because that generator is also called by code and tests that only read.
+ */
+async function recordDoneWhenBaseline(changeDir: string, projectRoot: string): Promise<void> {
+  if (!usesBuiltInSpecDrivenSchema(changeDir, projectRoot)) return;
+
+  let proposal: string;
+  try {
+    proposal = await fs.promises.readFile(path.join(changeDir, 'proposal.md'), 'utf-8');
+  } catch {
+    return;
+  }
+  const section = extractDoneWhenSection(proposal);
+  if (section === null) return;
+
+  try {
+    await fs.promises.writeFile(
+      path.join(changeDir, DONE_WHEN_BASELINE_FILENAME),
+      renderDoneWhenBaseline(section),
+      { encoding: 'utf-8', flag: 'wx' }
+    );
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException)?.code !== 'EEXIST') throw error;
+  }
+}
+
 export async function applyInstructionsCommand(options: ApplyInstructionsOptions): Promise<void> {
   // Resolve (and banner) before the spinner starts so stderr stays readable.
   const root = await resolveRootForCommand(options, { json: options.json });
@@ -752,6 +790,10 @@ export async function applyInstructionsCommand(options: ApplyInstructionsOptions
       references,
       projectConfig,
     });
+
+    if (instructions.state !== 'blocked') {
+      await recordDoneWhenBaseline(instructions.changeDir, projectRoot);
+    }
 
     spinner?.stop();
 

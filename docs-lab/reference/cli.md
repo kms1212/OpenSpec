@@ -812,6 +812,24 @@ The warning fires only when the change's whole tracked set holds no checkbox at 
 
 Fenced blocks, HTML comments, YAML front matter and indented code are not scanned, so a pasted terminal sample is never mistaken for a task list.
 
+**Done When findings**
+
+For a change on the built-in `spec-driven` schema whose proposal has a Done When section, validate checks that tasks point to Done When items by ID. Each Done When item opens with an ID such as `DW1:`, and each task names the IDs it serves, such as `(DW1, DW3)`. Validate reports a `WARNING` for each Done When item without an ID, each ID that two items share, each task that names no ID, each task that names an ID the proposal does not have, and each ID that no task names:
+
+```text
+⚠ [WARNING] tasks.md: Task names no Done When ID. Name the Done When items it serves, such as "(DW1)", instead of restating them.
+```
+
+`--strict` turns these warnings into failures. A proposal without a Done When section is not checked. The line numbers are in the `--json` report.
+
+When the change folder holds `.openspec-done-when.md`, the baseline that [`openspec instructions apply`](#openspec-instructions) records, validate compares it with the proposal's Done When. It reports each item that changed, was added or was removed, by ID, with the baseline text and the current text, as `INFO`:
+
+```text
+ℹ [INFO] proposal.md: Done When DW2 changed since apply started (baseline in .openspec-done-when.md). Was: "Every wrong statement is fixed and listed in the record.". Now: "What remains is in tasks.". Keep the change only if the user's words quoted in Purpose support it, and report it to the user with that ground; otherwise restore the baseline text.
+```
+
+Whitespace and line wrapping do not count as a change. Like every `INFO` finding, these never change the exit code, including under `--strict`.
+
 **Archive merge findings**
 
 For changes, validate runs archive's merge builder against the current main specs without writing files. It reports merge conflicts, such as a missing `MODIFIED` target or a conflicting `ADDED` requirement, as `INFO`:
@@ -1388,7 +1406,7 @@ Pause if you hit blockers or need clarification.
 No project context or operation guidance configured.
 ```
 
-When required artifacts are missing, `apply` reports `### ⚠️ Blocked` and names them instead. `archive` prints the change name plus any project context and operation guidance from config. With none configured it says so and nothing more.
+When required artifacts are missing, `apply` reports `### ⚠️ Blocked` and names them instead. The first time `apply` runs without being blocked for a `spec-driven` change whose proposal has a Done When section, it copies that section into `.openspec-done-when.md` in the change folder. Later runs leave the file as it is, and [`openspec validate`](#openspec-validate) reports how Done When moved from it. `archive` prints the change name plus any project context and operation guidance from config. With none configured it says so and nothing more.
 
 With `--json`, each form returns one object. The artifact form starts:
 
