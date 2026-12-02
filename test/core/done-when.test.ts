@@ -232,7 +232,9 @@ describe('Done When baseline', () => {
       { path: 'proposal.md', message: expect.stringContaining('DW2 was removed since apply started') },
     ]);
     expect(findings[0].message).toContain('"Three."');
+    expect(findings[0].message).toMatch(/otherwise remove it\.$/);
     expect(findings[1].message).toContain('Was: "Two."');
+    expect(findings[1].message).toMatch(/otherwise put it back\.$/);
   });
 
   it('pairs an item without an ID by its text', () => {

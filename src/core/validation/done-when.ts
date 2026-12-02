@@ -257,8 +257,8 @@ export function findDoneWhenDrift(
   const beforeByKey = new Map(before.map((item) => [key(item), item]));
   const afterKeys = new Set(after.map(key));
   const since = `since apply started (baseline in ${baseline.path})`;
-  const decide =
-    "Keep the change only if the user's words quoted in Purpose support it, and report it to the user with that ground; otherwise restore the baseline text.";
+  const decide = (undo: string): string =>
+    `Keep the change only if the user's words quoted in Purpose support it, and report it to the user with that ground; otherwise ${undo}.`;
 
   const findings: DoneWhenFinding[] = [];
   for (const item of after) {
@@ -267,13 +267,13 @@ export function findDoneWhenDrift(
       findings.push({
         path: proposal.path,
         line: item.line,
-        message: `${describeItem(item)} was added ${since}: "${item.text}". ${decide}`,
+        message: `${describeItem(item)} was added ${since}: "${item.text}". ${decide('remove it')}`,
       });
     } else if (old.text !== item.text) {
       findings.push({
         path: proposal.path,
         line: item.line,
-        message: `${describeItem(item)} changed ${since}. Was: "${old.text}". Now: "${item.text}". ${decide}`,
+        message: `${describeItem(item)} changed ${since}. Was: "${old.text}". Now: "${item.text}". ${decide('restore the baseline text')}`,
       });
     }
   }
@@ -281,7 +281,7 @@ export function findDoneWhenDrift(
     if (afterKeys.has(key(item))) continue;
     findings.push({
       path: proposal.path,
-      message: `${describeItem(item)} was removed ${since}. Was: "${item.text}". ${decide}`,
+      message: `${describeItem(item)} was removed ${since}. Was: "${item.text}". ${decide('put it back')}`,
     });
   }
   return findings;
