@@ -56,6 +56,18 @@ The template the agent receives as the output format ([templates/proposal.md](ht
 ```md
 # Proposal
 
+## Purpose
+
+<!-- What the user is ultimately trying to get, quoting the user's words. Whole referent: not narrowed to a phrase or example, not widened. -->
+
+## Done When
+
+<!-- The state in which the user would call this done, as results the user sees or uses. Not "tests pass". -->
+
+## Existing Solutions
+
+<!-- Standards, official docs, project precedent, libraries you looked for before choosing the approach: each with source (path:line or URL) and why used or not. -->
+
 ## Why
 
 <!-- Explain the motivation for this change. What problem does this solve? Why now? -->
@@ -305,6 +317,10 @@ The template the agent receives as the output format ([templates/design.md](http
 ```md
 # Design
 
+## Cause and Its Reach
+
+<!-- For a fix: the cause (not the symptom) and every place the same cause appears, by path. One structure covers them all; no exception path or workaround to keep the diff small. Omit for changes that are not fixes. -->
+
 ## Context
 
 <!-- Current state and constraints that shape the approach. See proposal.md for motivation - don't restate it -->
@@ -540,7 +556,7 @@ The complete [schema.yaml](https://github.com/Fission-AI/OpenSpec/blob/main/sche
 ```yaml
 name: spec-driven
 version: 1
-description: Default OpenSpec workflow - proposal → specs → design → tasks
+description: qef - OpenSpec workflow judged by purpose, not by elements - proposal → specs → design → tasks
 artifacts:
   - id: proposal
     generates: proposal.md

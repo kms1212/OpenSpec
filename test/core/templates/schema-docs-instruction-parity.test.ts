@@ -29,6 +29,9 @@ const normalize = (value: string): string => value.replace(/\r\n?/g, '\n').trim(
 const QUOTED_INSTRUCTION =
   /### Instructions\n\n[^\n]*\n\n(`{3,})md\n([\s\S]*?)\n\1\n/g;
 
+const QUOTED_TEMPLATE =
+  /\[templates\/([^\]]+)\]\([^)]*\)\):\n\n(`{3,})md\n([\s\S]*?)\n\2\n/g;
+
 describe('published schema reference', () => {
   it('quotes every spec-driven instruction verbatim (#1952)', () => {
     const schema = parseSchema(
@@ -51,6 +54,41 @@ describe('published schema reference', () => {
         normalize(instruction)
       );
     });
+  });
+
+  // The page quotes each artifact's template as "the template the agent
+  // receives", and the instruction check above never looked at those blocks:
+  // the fork added Purpose, Done When and Existing Solutions to the proposal
+  // template and Cause and Its Reach to the design template while the page
+  // kept quoting the upstream ones.
+  it('quotes every spec-driven template verbatim', () => {
+    const schema = parseSchema(
+      fs.readFileSync(path.join(SCHEMA_DIR, 'schema.yaml'), 'utf-8')
+    );
+    const doc = fs.readFileSync(DOC_PATH, 'utf-8').replace(/\r\n?/g, '\n');
+
+    const quoted = new Map(
+      [...doc.matchAll(QUOTED_TEMPLATE)].map(match => [match[1], match[3]])
+    );
+    for (const artifact of schema.artifacts) {
+      const template = fs.readFileSync(
+        path.join(SCHEMA_DIR, 'templates', artifact.template),
+        'utf-8'
+      );
+      expect(quoted.get(artifact.template), `${artifact.template} is not quoted`).toBeDefined();
+      expect(
+        normalize(quoted.get(artifact.template)!),
+        `${artifact.template} is stale in ${path.basename(DOC_PATH)}`
+      ).toBe(normalize(template));
+    }
+  });
+
+  it('quotes the schema description in the elided schema.yaml', () => {
+    const schema = parseSchema(
+      fs.readFileSync(path.join(SCHEMA_DIR, 'schema.yaml'), 'utf-8')
+    );
+    const doc = fs.readFileSync(DOC_PATH, 'utf-8').replace(/\r\n?/g, '\n');
+    expect(doc).toContain(`\ndescription: ${schema.description}\n`);
   });
 
   it('keeps the tasks guidance on the published page (#1952)', () => {
