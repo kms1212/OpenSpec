@@ -126,8 +126,8 @@ Sections:
   When condition; it can only be evidence for one. Write each condition
   as its own list item that opens with an ID (`- DW1: ...`,
   `- DW2: ...`), so tasks can name it instead of restating it.
-- **Existing Solutions**: What you looked for before choosing an approach
-  - standards, official documentation, the project's own precedent
+- **Existing Solutions**: What you looked for before choosing an approach:
+  standards, official documentation, the project's own precedent
   (existing modules, helpers, conventions), libraries - each with its
   source (`path:line` or URL), and why it is or is not used. Do this
   search before writing the rest of the proposal; an approach chosen
