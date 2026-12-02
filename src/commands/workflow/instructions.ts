@@ -731,8 +731,12 @@ export async function generateApplyInstructions(
  * This is the command's own side effect rather than `generateApplyInstructions`'s,
  * because that generator is also called by code and tests that only read.
  */
-async function recordDoneWhenBaseline(changeDir: string, projectRoot: string): Promise<void> {
-  if (!usesBuiltInSpecDrivenSchema(changeDir, projectRoot)) return;
+async function recordDoneWhenBaseline(
+  changeDir: string,
+  projectRoot: string,
+  projectConfig: ProjectConfig | null
+): Promise<void> {
+  if (!usesBuiltInSpecDrivenSchema(changeDir, projectRoot, { projectConfig })) return;
 
   let proposal: string;
   try {
@@ -792,7 +796,7 @@ export async function applyInstructionsCommand(options: ApplyInstructionsOptions
     });
 
     if (instructions.state !== 'blocked') {
-      await recordDoneWhenBaseline(instructions.changeDir, projectRoot);
+      await recordDoneWhenBaseline(instructions.changeDir, projectRoot, projectConfig);
     }
 
     spinner?.stop();

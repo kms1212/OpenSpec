@@ -306,11 +306,17 @@ export function resolveSchemaForChange(
 /**
  * True when the change resolves to the package's own `spec-driven` schema. A
  * project schema that merely reuses the name is not it, so checks written
- * against the built-in template never fire on someone else's format.
+ * against the built-in template never fire on someone else's format. A caller
+ * that already parsed the project config passes it, so the config is not read,
+ * and its warnings not printed, a second time.
  */
-export function usesBuiltInSpecDrivenSchema(changeDir: string, projectRoot: string): boolean {
+export function usesBuiltInSpecDrivenSchema(
+  changeDir: string,
+  projectRoot: string,
+  options: ResolveSchemaForChangeOptions = {}
+): boolean {
   try {
-    const schemaName = resolveSchemaForChange(changeDir, undefined, projectRoot).replace(
+    const schemaName = resolveSchemaForChange(changeDir, undefined, projectRoot, options).replace(
       /\.ya?ml$/,
       ''
     );
