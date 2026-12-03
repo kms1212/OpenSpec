@@ -129,7 +129,10 @@ Sections:
 - **Existing Solutions**: What you looked for before choosing an approach:
   standards, official documentation, the project's own precedent
   (existing modules, helpers, conventions), libraries - each with its
-  source (`path:line` or URL), and why it is or is not used. Do this
+  source (`path:line` or URL) that you opened for this change, and why
+  it is or is not used. A name or link written from memory without
+  opening it is not a search result; leave it out until you have
+  opened it. Do this
   search before writing the rest of the proposal; an approach chosen
   without it is not a proposal. Search in the order, and record what
   you found and the commands you used, as `qef:dev`'s
