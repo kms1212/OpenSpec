@@ -122,9 +122,10 @@ Sections:
   not turn an opinion or a question into an instruction. A metaphor maps
   to what it points to, not to one phrase of it.
 - **Done When**: The state in which the user would say this is done,
-  stated as results the user sees or uses. A passing test is not a Done
-  When condition; it can only be evidence for one. Write each condition
-  as its own list item that opens with an ID (`- DW1: ...`,
+  stated as results the user sees or uses. Running code against expected
+  results, whatever it is called (test, scenario, example run, check
+  script), is not a Done When condition; it can only be evidence for one.
+  Write each condition as its own list item that opens with an ID (`- DW1: ...`,
   `- DW2: ...`), so tasks can name it instead of restating it.
 - **Existing Solutions**: What you looked for before choosing an approach:
   standards, official documentation, the project's own precedent
@@ -213,7 +214,7 @@ Good spec content:
 - Observable behavior users or downstream systems rely on
 - Inputs, outputs, and error conditions
 - External constraints (security, privacy, reliability, compatibility)
-- Scenarios that can be tested or explicitly validated
+- Scenarios of behavior the user can observe (WHEN/THEN)
 
 Avoid in specs:
 - Internal class/function names
@@ -309,8 +310,6 @@ The system SHALL allow users to export their data in CSV format.
 **Reason**: Replaced by new export system
 **Migration**: Use new export endpoint at /api/v2/export
 ```
-
-Specs should be testable - each scenario is a potential test case.
 ````
 
 ## design.md

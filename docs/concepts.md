@@ -141,7 +141,7 @@ Good spec content:
 - Observable behavior users or downstream systems rely on
 - Inputs, outputs, and error conditions
 - External constraints (security, privacy, reliability, compatibility)
-- Scenarios that can be tested or explicitly validated
+- Scenarios of behavior the user can observe (WHEN/THEN)
 
 Avoid in specs:
 - Internal class/function names
